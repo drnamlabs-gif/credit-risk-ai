@@ -29,6 +29,10 @@ number the lender already had before any model.
 | 8 | Do roll-rate tables tell the whole story? | Standard roll-rate matrix (assumes only the current bucket matters) | **No.** History adds information: log-loss gain 0.030 [0.026, 0.034]. Freshly late customers recover next month 64% of the time; those late for a second month, 42% |
 | 9 | How fast do late customers recover? | (none) | 62% within 1 month, 81% within 2, 91% within 4 |
 | 10 | Can analysts ask questions in Vietnamese without the AI inventing numbers? | Same local model with tools but no verification layer: 17/23 answers fully grounded | **23/23** answers fully grounded, 23/23 correct tool use, context kept across long conversations. Runs on one local GPU, so customer data never leaves the machine |
+| 11 | Does a model trained on 2019 still rank customers in 2020, through the COVID shock? *(2024 data)* | Scorecard trained once: mean weekly Gini 0.575 (AUC 0.783) | **0.696** (AUC 0.851), +0.122 [0.113, 0.131]. **No downward trend.** Competition stability score 0.681 vs 0.552 |
+| 12 | Is the predicted default rate still right? | Observed bad rate per month | Ranking held but **the level broke**: the model trained once under-predicts by 12% in Jan–Mar 2020, then over-predicts by **41%** in May–Oct 2020. Monthly retraining cuts the over-prediction to 12% |
+| 13 | Is monthly retraining worth it? | Model trained once | Labels on time: +0.017 Gini [0.014, 0.020]. Labels 3 months late: only +0.004 [0.000, 0.007], and calibration no better than never retraining. **The label lag decides the value** |
+| 14 | Would standard monitoring have caught the data problems? | Score PSI (industry default, warn at 0.1) | **No.** A bureau feed stopped in Oct–Nov 2019 (10 features, including a top-5 one) and a tax-registry source switched in Apr 2020; score PSI never passed 0.06. Field-availability checks flag both in the first month. Cost here: no measurable loss (+0.001 [−0.002, 0.004] Gini when retrained without the dead fields), because the model degraded gracefully |
 
 ## 1–4. Approval: risk and money
 
@@ -80,9 +84,38 @@ user.
 - When asked for data the tools do not have (net profit, interest rates), the agent says so instead of inventing a
   figure.
 
+## 11–14. Model monitoring through a real shock (Home Credit 2024 data)
+
+**Data.** [Home Credit Credit Risk Model Stability](https://www.kaggle.com/competitions/home-credit-credit-risk-model-stability/data)
+on Kaggle:
+- 1,526,659 applications with decision dates from January 2019 to October 2020 (92 weeks); bad rate 3.14%.
+- Bureau, tax-registry, deposit and earlier-application tables: 32 files.
+
+**Split by time:**
+- Train on January–October 2019.
+- Stop early on October–December 2019.
+- Test on every week after that, through October 2020.
+
+**Read before modelling:**
+- Bad rate climbed from 2.6% to 4.7% by February 2020.
+- Volume collapsed from about 60,000 a month to 8,300 in April 2020, and the bad rate fell to about 2.2%. Tighter
+  approval and payment holidays both fit this pattern; the data cannot tell them apart.
+- Fields that encode the calendar (days since the bureau refresh, absolute years) were removed. Otherwise a model
+  learns the date instead of the customer.
+- Dates after the decision date were set to missing.
+- Gender is not used.
+
+![monitoring](figs/monitoring_2020.png)
+
+**Reading:**
+- **Ranking survived the shock; the probability level did not.** A lender that prices loans or sets provisions from
+  this PD would have over-provisioned by about 40% through mid-2020 while every ranking dashboard looked fine.
+- **Monthly retraining only helps when outcomes arrive fast.** With a 3-month delay in knowing who defaulted, it
+  chases the shock after it has passed (orange line).
+- **A score-level PSI dashboard missed two data-feed changes that per-field availability checks catch immediately.**
+
 ## Next
 
-- Model stability over time on Home Credit's 2024 data (weekly drift, champion/challenger).
 - Macro stress scenarios on loan-level performance data spanning 1999–2025.
 
 ---
