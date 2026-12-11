@@ -7,7 +7,7 @@ number the lender already had before any model.
 
 - **Data.** Home Credit Default Risk: 307,511 cash and consumer-loan applications, each linked to its credit-bureau
   history, past loans with this lender and every instalment paid: 8 tables, 58 million rows. The data is public on
-  Kaggle and is not redistributed here.
+  Kaggle and is not redistributed here. See [DATA.md](DATA.md) for the tables, fields and what reading the data showed, and `get_data.sh` to download it.
 - **Honesty rules.**
   - Split 60/20/20 by customer. The holdout is scored once.
   - 95% intervals come from 1,000 paired bootstrap resamples.
